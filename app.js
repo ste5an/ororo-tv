@@ -118,6 +118,7 @@
     play: svg('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', 'ico sm'),
     chevrons: svg('<path d="M8 10l4-4 4 4M8 14l4 4 4-4"/>', 'ico sm'),
     clear: svg('<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none" opacity=".35"/><path d="M9 9l6 6M15 9l-6 6" stroke="#fff"/>'),
+    pip: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><rect x="11" y="11" width="7" height="5" rx="1.2" fill="currentColor"/>'),
     download: svg('<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/>'),
     check: svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'),
     watched: svg('<circle cx="12" cy="12" r="9" fill="currentColor" stroke="none"/><path d="M8 12.5l2.7 2.7L16 9.8" stroke="var(--surface)" stroke-width="2"/>', 'ico sm')
@@ -620,6 +621,32 @@
       subsLabel.textContent = 'Subtitles: ' + selText(subsSel);
       qualLabel.textContent = 'Quality: ' + selText(qualSel);
     }
+    var pipBtn = h('button', 'pipsq');
+    pipBtn.type = 'button';
+    pipBtn.setAttribute('aria-label', 'Picture in Picture');
+    pipBtn.innerHTML = ICON.pip;
+    function syncPip() {
+      var on = document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+      pipBtn.classList.toggle('active', on);
+      pipBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    pipBtn.addEventListener('click', function () {
+      try {
+        if (video.webkitPresentationMode === 'picture-in-picture') { video.webkitSetPresentationMode('inline'); return; }
+        if (document.pictureInPictureElement) { document.exitPictureInPicture(); return; }
+        if (video.webkitSupportsPresentationMode && video.webkitSupportsPresentationMode('picture-in-picture')) {
+          video.webkitSetPresentationMode('picture-in-picture');
+        } else if (document.pictureInPictureEnabled && video.requestPictureInPicture) {
+          video.requestPictureInPicture().catch(function (e) { toast('Picture in Picture: ' + (e && e.message || e && e.name || 'not ready yet')); });
+        } else {
+          toast('Picture in Picture isn’t available yet — start the video first.');
+        }
+      } catch (e) { toast('Picture in Picture: ' + (e && e.message || 'failed')); }
+    });
+    video.addEventListener('enterpictureinpicture', syncPip);
+    video.addEventListener('leavepictureinpicture', syncPip);
+    video.addEventListener('webkitpresentationmodechanged', syncPip);
+    $(ui, '.controls').appendChild(pipBtn);
     if (media.kind === 'movie') $(ui, '.controls').appendChild(downloadAction('movie', media.id, 'dlsq', true));
     var master = '', mp4 = '', variants = [], quality = 0, resume = startAt || 0, currentUrl = '', closed = false;
     var subs = [], saveTimer, flashTimer;
@@ -638,18 +665,24 @@
       side.classList.add('on');
     });
 
-    // The lock screen and Control Center show the title, with ±10 s and next-episode buttons.
+    // The lock screen and Control Center show the title, with play/pause, ±10 s and next-episode buttons.
     function mediaSession() {
       if (!('mediaSession' in navigator)) return;
       var ms = navigator.mediaSession, art = (byId.movie[media.id] || byId.show[media.showId] || {}).poster;
       try {
         ms.metadata = new MediaMetadata({ title: media.label || media.title, artist: media.label ? media.title : 'Ororo', artwork: art ? [{ src: art }] : [] });
+        ms.playbackState = video.paused ? 'paused' : 'playing';
+        ms.setActionHandler('play', function () { video.play().catch(function () {}); });
+        ms.setActionHandler('pause', function () { video.pause(); });
         ms.setActionHandler('seekbackward', function () { seeker.press(-1); seeker.release(-1); });
         ms.setActionHandler('seekforward', function () { seeker.press(1); seeker.release(1); });
         ms.setActionHandler('nexttrack', media.next || null);
       } catch (e) { /* older iOS: some actions aren't supported */ }
     }
     video.addEventListener('play', mediaSession);
+    video.addEventListener('pause', function () {
+      if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+    });
 
     // Subtitles: fetched, turned into WebVTT and added as <track>s, so the iPhone's full-screen player shows them too.
     function toVtt(text) {

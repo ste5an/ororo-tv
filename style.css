@@ -198,7 +198,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* Apple HIG 44pt minimum touch target for all interactive controls */
-.btn, .pill, .round, .row-btn, .tab, .dlsq, .field .clear {
+.btn, .pill, .round, .row-btn, .tab, .dlsq, .pipsq, .field .clear {
   min-height: 2.75rem;
   min-width: 2.75rem;
 }
@@ -707,7 +707,7 @@ svg { display: block; flex: none; }
 }
 .playrow .btn.primary { flex: 1; min-width: 0; }
 
-.dlsq {
+.dlsq, .pipsq {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
@@ -721,11 +721,16 @@ svg { display: block; flex: none; }
   padding: 0;
 }
 .playrow .dlsq { width: 3.25rem; height: 3.25rem; }
-.dlsq:disabled { opacity: .55; }
+.dlsq:disabled, .pipsq:disabled { opacity: .55; }
 .dlsq.ready {
   color: var(--accent);
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+.pipsq.active {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: var(--blue-soft);
 }
 
 /* ---- Player Controls Bar ---- */
@@ -737,7 +742,8 @@ svg { display: block; flex: none; }
   margin: var(--sp-3) 0 var(--sp-1);
 }
 .controls .menu { flex: 1 1 8.5rem; }
-.controls .dlsq { margin-left: auto; }
+.controls .pipsq { margin-left: auto; }
+.controls .dlsq { margin-left: 0; }
 .controls .pill { width: 100%; justify-content: space-between; border-radius: var(--r); }
 .controls .pill span { overflow: hidden; text-overflow: ellipsis; }
 .note {
@@ -1039,7 +1045,7 @@ svg { display: block; flex: none; }
 
 /* ---- Pointer Hover States (iPad trackpad / desktop, never sticky on touch) ---- */
 @media (hover: hover) {
-  .round:hover, .pill:hover, .btn:not(.primary):not(:disabled):hover, .dlsq:not(:disabled):hover {
+  .round:hover, .pill:hover, .btn:not(.primary):not(:disabled):hover, .dlsq:not(:disabled):hover, .pipsq:not(:disabled):hover {
     background: var(--surface-2);
     border-color: var(--line-strong);
   }
@@ -1053,7 +1059,7 @@ svg { display: block; flex: none; }
 
 /* ---- Motion (respects Reduce Motion) ---- */
 @media (prefers-reduced-motion: no-preference) {
-  .poster, .round, .btn, .pill, .dlsq, .tabbar a { transition: transform .14s var(--ease), background-color .14s var(--ease), border-color .14s var(--ease), box-shadow .14s var(--ease); }
+  .poster, .round, .btn, .pill, .dlsq, .pipsq, .tabbar a { transition: transform .14s var(--ease), background-color .14s var(--ease), border-color .14s var(--ease), box-shadow .14s var(--ease); }
   .skip-flash { transition: opacity .2s var(--ease); }
   .scrim { animation: fade .18s var(--ease); }
   .sheet { animation: rise .24s var(--ease); }
