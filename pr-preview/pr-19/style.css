@@ -381,6 +381,8 @@ svg { display: block; flex: none; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }
 
 .poster {
