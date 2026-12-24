@@ -322,6 +322,10 @@
         img.alt = '';
         img.src = item.poster;
       } else poster.appendChild(h('div', 'ph', item.name));
+      if (item.rating) {
+        var badge = poster.appendChild(h('span', 'badge', '★ ' + item.rating.toFixed(1)));
+        badge.setAttribute('aria-hidden', 'true');
+      }
       var p = item.kind === 'movie' ? posOf('movie', item.id) : null;
       if (p && !finished(p) && fraction(p) > 0.02) poster.appendChild(h('div', 'bar')).appendChild(h('i')).style.width = (fraction(p) * 100).toFixed(1) + '%';
       a.appendChild(h('div', 'title', item.name));
@@ -344,6 +348,8 @@
     }
     function emptyState() {
       empty.innerHTML = '';
+      var ico = empty.appendChild(h('div', 'empty-ico'));
+      ico.innerHTML = ICON[tab] || ICON.movie;
       if (tab === 'continue') {
         empty.appendChild(h('strong', '', 'Nothing to continue yet'));
         empty.appendChild(h('span', '', 'Movies and shows you start playing show up here.'));
@@ -390,8 +396,10 @@
     if (item.backdrop || item.poster) stage.style.backgroundImage = cssUrl(item.backdrop || item.poster);
     stage.setAttribute('aria-label', item.name);
     $(app, 'h1').textContent = item.name;
-    $(app, '.meta').textContent = [item.year, item.rating ? '★ ' + item.rating.toFixed(1) : '', item.genres.slice(0, 3).join(', ')]
-      .filter(Boolean).join('  ·  ');
+    var meta = $(app, '.meta');
+    if (item.year) meta.appendChild(h('span', 'chip', String(item.year)));
+    if (item.rating) meta.appendChild(h('span', 'chip rating', '★ ' + item.rating.toFixed(1)));
+    item.genres.slice(0, 3).forEach(function (g) { meta.appendChild(h('span', 'chip', g)); });
     $(app, '.desc').textContent = item.desc;
 
     function start(media, at) {
