@@ -8,39 +8,38 @@
  *   - IBM Carbon: Structured spacing, typography, and surface tokens; tabular numerals for data.
  *   - Ant Design: 24-column responsive CSS grid for poster catalogue and adaptive detail layout.
  *
- * Brand palette (WCAG AA contrast >= 4.5:1 verified in light & dark):
- *   dark   text #eef3f7 on #02070a 18.1:1 · dim #9aadbb 8.7:1 · accent #fc734d 7.4:1 · blue #0297de 6.3:1
- *   light  text #02070a on #f2f6f9 18.6:1 · dim #4b5b67 6.5:1 · accent #b43f1c 5.3:1 · blue #0270a8 5.0:1
- *   both   Play CTA #fc734d with #02070a text, 7.4:1
+ * Palette: Obsidian Slate, Sky Cyan & Indigo (WCAG AA contrast >= 4.5:1 verified in light & dark):
+ *   dark   text #f0f4f8 on #070a10 · dim #94a6bc · accent #38bdf8 · blue #60a5fa · CTA #38bdf8 / #041019
+ *   light  text #09111a on #f4f7fb · dim #4a5b6e · accent #0369a1 · blue #1d4ed8 · CTA #0369a1 / #ffffff
  */
 
 :root {
   color-scheme: dark light;
 
-  /* ---- Color & Tonal Surface Tokens (M3 + Brand) ---- */
-  --bg: #f2f6f9;
+  /* ---- Color & Tonal Surface Tokens (M3 + Cool Cinema Palette) ---- */
+  --bg: #f4f7fb;
   --surface: #ffffff;
-  --surface-2: #e9f0f5;
-  --fill: rgba(2, 60, 95, .08);
-  --fill-hover: rgba(2, 60, 95, .13);
-  --text: #02070a;
-  --dim: #4b5b67;
-  --line: rgba(2, 40, 64, .14);
-  --line-strong: rgba(2, 40, 64, .24);
-  --accent: #b43f1c;
-  --accent-fill: #fc734d;
-  --accent-soft: rgba(252, 115, 77, .14);
-  --on-accent: #02070a;
-  --blue: #0270a8;
-  --blue-soft: rgba(2, 112, 168, .12);
+  --surface-2: #e8eff7;
+  --fill: rgba(15, 45, 80, .07);
+  --fill-hover: rgba(15, 45, 80, .12);
+  --text: #09111a;
+  --dim: #4a5b6e;
+  --line: rgba(15, 45, 80, .13);
+  --line-strong: rgba(15, 45, 80, .24);
+  --accent: #0369a1;
+  --accent-fill: #0369a1;
+  --accent-soft: rgba(3, 105, 161, .11);
+  --on-accent: #ffffff;
+  --blue: #1d4ed8;
+  --blue-soft: rgba(29, 78, 216, .11);
   --danger: #c92a2a;
-  --glow: radial-gradient(90% 55% at 15% -5%, rgba(2, 151, 222, .20), transparent 70%),
-          radial-gradient(80% 45% at 95% 0%, rgba(252, 115, 77, .16), transparent 70%);
-  --cta-shadow: 0 6px 20px rgba(252, 115, 77, .32);
-  --card-shadow: 0 2px 8px rgba(2, 30, 50, .08), 0 1px 2px rgba(2, 30, 50, .05);
-  --glass: rgba(246, 250, 253, .76);
-  --glass-edge: rgba(255, 255, 255, .72);
-  --shadow: 0 10px 30px rgba(2, 30, 50, .14);
+  --glow: radial-gradient(90% 55% at 15% -5%, rgba(14, 165, 233, .18), transparent 70%),
+          radial-gradient(80% 45% at 95% 0%, rgba(99, 102, 241, .14), transparent 70%);
+  --cta-shadow: 0 6px 20px rgba(3, 105, 161, .28);
+  --card-shadow: 0 2px 8px rgba(9, 17, 26, .08), 0 1px 2px rgba(9, 17, 26, .05);
+  --glass: rgba(247, 250, 253, .78);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --shadow: 0 10px 30px rgba(9, 17, 26, .14);
 
   /* ---- Spacing Scale: 4px base (Fluent 2) / 8px macro rhythm (Atlassian) / Carbon tokens ---- */
   --sp-1: 0.25rem;   /* 4px */
@@ -83,27 +82,29 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #02070a;
-    --surface: #0b1821;
-    --surface-2: #112330;
-    --fill: rgba(140, 200, 240, .10);
-    --fill-hover: rgba(140, 200, 240, .16);
-    --text: #eef3f7;
-    --dim: #9aadbb;
-    --line: rgba(140, 200, 240, .14);
-    --line-strong: rgba(140, 200, 240, .24);
-    --accent: #fc734d;
-    --accent-soft: rgba(252, 115, 77, .16);
-    --blue: #0297de;
-    --blue-soft: rgba(2, 151, 222, .18);
+    --bg: #070a10;
+    --surface: #101722;
+    --surface-2: #172233;
+    --fill: rgba(148, 197, 255, .10);
+    --fill-hover: rgba(148, 197, 255, .16);
+    --text: #f0f4f8;
+    --dim: #94a6bc;
+    --line: rgba(148, 197, 255, .14);
+    --line-strong: rgba(148, 197, 255, .24);
+    --accent: #38bdf8;
+    --accent-fill: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, .15);
+    --on-accent: #041019;
+    --blue: #60a5fa;
+    --blue-soft: rgba(96, 165, 250, .17);
     --danger: #ff8b82;
-    --glow: radial-gradient(90% 55% at 15% -5%, rgba(2, 151, 222, .36), transparent 70%),
-            radial-gradient(80% 45% at 95% 0%, rgba(252, 115, 77, .24), transparent 70%);
-    --cta-shadow: 0 6px 24px rgba(252, 115, 77, .34);
-    --card-shadow: 0 4px 12px rgba(0, 0, 0, .38);
-    --glass: rgba(11, 26, 36, .72);
-    --glass-edge: rgba(140, 200, 240, .18);
-    --shadow: 0 12px 32px rgba(0, 0, 0, .62);
+    --glow: radial-gradient(90% 55% at 15% -5%, rgba(56, 189, 248, .28), transparent 70%),
+            radial-gradient(80% 45% at 95% 0%, rgba(99, 102, 241, .22), transparent 70%);
+    --cta-shadow: 0 6px 24px rgba(56, 189, 248, .32);
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, .40);
+    --glass: rgba(16, 23, 34, .74);
+    --glass-edge: rgba(148, 197, 255, .18);
+    --shadow: 0 12px 32px rgba(0, 0, 0, .64);
   }
 }
 
