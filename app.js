@@ -33,13 +33,44 @@
   var catalog = C.catalog, byId = C.byId, loaded = false;
   var posOf = C.posOf, savePos = C.savePos, finished = C.finished, resumeAt = C.resumeAt, fraction = C.fraction;
   var remember = C.remember, continueItems = C.continueItems;
+  var MEDIA_TTL_MS = 10 * 60 * 1000;
+  var mediaCache = {}, showCache = {}, gridObserver = null;
+
+  function indexCatalog() {
+    sortCache = {};
+    ['movie', 'show'].forEach(function (k) {
+      catalog[k].forEach(function (it) { it._q = it.name.toLowerCase(); });
+    });
+  }
+  function clearSessionCaches() { mediaCache = {}; showCache = {}; }
+  function fetchMedia(kind, id) {
+    var key = kind + ':' + id, hit = mediaCache[key];
+    if (hit && Date.now() - hit.at < MEDIA_TTL_MS) return hit.p;
+    var p = api((kind === 'movie' ? '/movies/' : '/episodes/') + id).catch(function (e) {
+      delete mediaCache[key];
+      throw e;
+    });
+    mediaCache[key] = { at: Date.now(), p: p };
+    return p;
+  }
+  function fetchShow(id) {
+    if (showCache[id]) return showCache[id];
+    var p = api('/shows/' + id).catch(function (e) {
+      delete showCache[id];
+      throw e;
+    });
+    showCache[id] = p;
+    return p;
+  }
 
   function applyCatalog(data) {
     C.setCatalog(data);
+    indexCatalog();
     loaded = true;
   }
   function loadCatalog() {
     return C.loadCatalog().then(function (data) {
+      indexCatalog();
       loaded = true;
       data.savedAt = Date.now();
       cachePut(data);
@@ -127,7 +158,7 @@
     b.onclick = function () {
       b.disabled = true;
       b.innerHTML = icon ? '<span aria-hidden="true">…</span>' : 'Preparing…';
-      api((kind === 'movie' ? '/movies/' : '/episodes/') + id).then(function (d) {
+      fetchMedia(kind, id).then(function (d) {
         var url = abs(d.download_url);
         if (!url) throw new Error('Ororo didn’t give a download link for this one.');
         var a = h('a', cls + ' ready');
@@ -138,7 +169,7 @@
         toast('Ready. Tap the highlighted download button to save. If it plays instead of saving, tap Share → Save to Files.');
       }).catch(function (e) {
         idle();
-        if (e.status === 401) { forget('creds'); cacheClear(); loaded = false; route(); return; }
+        if (e.status === 401) { forget('creds'); cacheClear(); clearSessionCaches(); loaded = false; route(); return; }
         toast(e.message || 'Couldn’t get the download link.');
       });
     };
@@ -173,7 +204,12 @@
   function route() {
     // What was watched changes the progress bars and Continue, so a kept list is drawn again.
     if (player) { player.destroy(); player = null; keptHome = null; }
-    if (!creds()) { keptHome = null; chrome(false); return renderLogin(); }
+    if (!creds()) {
+      keptHome = null;
+      if (gridObserver) { gridObserver.disconnect(); gridObserver = null; }
+      chrome(false);
+      return renderLogin();
+    }
     if (!loaded) { chrome(false); return boot(); }
     var parts = location.hash.replace(/^#\/?/, '').split('/');
     var item = parts[0] === 'movie' || parts[0] === 'show' ? byId[parts[0]][parts[1]] : null;
@@ -282,11 +318,17 @@
   function searchResults(q) {
     q = q.trim().toLowerCase();
     if (!q) return [];
-    return catalog.movie.concat(catalog.show).filter(function (it) { return it.name.toLowerCase().indexOf(q) >= 0; })
-      .sort(function (a, b) {
-        var sa = a.name.toLowerCase().indexOf(q) === 0, sb = b.name.toLowerCase().indexOf(q) === 0;
-        return (sb - sa) || (b.pop - a.pop);
+    var out = [];
+    ['movie', 'show'].forEach(function (k) {
+      catalog[k].forEach(function (it) {
+        var name = it._q != null ? it._q : (it._q = it.name.toLowerCase());
+        if (name.indexOf(q) >= 0) out.push(it);
       });
+    });
+    return out.sort(function (a, b) {
+      var sa = a._q.indexOf(q) === 0, sb = b._q.indexOf(q) === 0;
+      return (sb - sa) || (b.pop - a.pop);
+    });
   }
 
   function renderHome() {
@@ -301,7 +343,7 @@
 
     $(app, '.account').onclick = function () {
       sheet('Sign out of Ororo?', 'You’ll need your ororo.tv email and password to sign in again. Your watched episodes and places stay on this phone.', [
-        { label: 'Sign out', danger: true, run: function () { forget('creds'); cacheClear(); loaded = false; route(); } }
+        { label: 'Sign out', danger: true, run: function () { forget('creds'); cacheClear(); clearSessionCaches(); loaded = false; route(); } }
       ]);
     };
 
@@ -342,17 +384,22 @@
       };
     }
 
-    function card(item) {
+    function card(item, eager) {
       var a = h('a', 'card');
       a.href = '#/' + item.kind + '/' + item.id;
       var poster = a.appendChild(h('div', 'poster'));
       if (item.poster) {
         var img = poster.appendChild(h('img'));
-        img.loading = 'lazy';
+        if (!eager) img.loading = 'lazy';
+        else img.fetchPriority = 'high';
         img.decoding = 'async';
         img.alt = '';
         img.src = item.poster;
       } else poster.appendChild(h('div', 'ph', item.name));
+      if (item.rating) {
+        var badge = poster.appendChild(h('span', 'badge', '★ ' + item.rating.toFixed(1)));
+        badge.setAttribute('aria-hidden', 'true');
+      }
       var p = item.kind === 'movie' ? posOf('movie', item.id) : null;
       if (p && !finished(p) && fraction(p) > 0.02) poster.appendChild(h('div', 'bar')).appendChild(h('i')).style.width = (fraction(p) * 100).toFixed(1) + '%';
       a.appendChild(h('div', 'title', item.name));
@@ -369,12 +416,14 @@
           lastYear = yearOf(it);
           frag.appendChild(h('h2', 'yearhead', lastYear ? String(lastYear) : 'Year unknown'));
         }
-        frag.appendChild(card(it));
+        frag.appendChild(card(it, rendered < 6));
       }
       grid.appendChild(frag);
     }
     function emptyState() {
       empty.innerHTML = '';
+      var ico = empty.appendChild(h('div', 'empty-ico'));
+      ico.innerHTML = ICON[tab] || ICON.movie;
       if (tab === 'continue') {
         empty.appendChild(h('strong', '', 'Nothing to continue yet'));
         empty.appendChild(h('span', '', 'Movies and shows you start playing show up here.'));
@@ -402,9 +451,11 @@
     else if (tab === 'search') fill(searchResults(homeState.query));
     else fill(sorted(tab), homeState.rendered);
 
-    new IntersectionObserver(function (entries) {
+    if (gridObserver) gridObserver.disconnect();
+    gridObserver = new IntersectionObserver(function (entries) {
       if (entries[0].isIntersecting && rendered < items.length) more();
-    }, { rootMargin: '1200px 0px' }).observe($(app, '.sentinel'));
+    }, { rootMargin: '1200px 0px' });
+    gridObserver.observe($(app, '.sentinel'));
     window.scrollTo(0, homeState.scroll);
   }
 
@@ -421,8 +472,10 @@
     if (item.backdrop || item.poster) stage.style.backgroundImage = cssUrl(item.backdrop || item.poster);
     stage.setAttribute('aria-label', item.name);
     $(app, 'h1').textContent = item.name;
-    $(app, '.meta').textContent = [item.year, item.rating ? '★ ' + item.rating.toFixed(1) : '', item.genres.slice(0, 3).join(', ')]
-      .filter(Boolean).join('  ·  ');
+    var meta = $(app, '.meta');
+    if (item.year) meta.appendChild(h('span', 'chip', String(item.year)));
+    if (item.rating) meta.appendChild(h('span', 'chip rating', '★ ' + item.rating.toFixed(1)));
+    item.genres.slice(0, 3).forEach(function (g) { meta.appendChild(h('span', 'chip', g)); });
     $(app, '.desc').textContent = item.desc;
 
     function start(media, at) {
@@ -448,6 +501,8 @@
     }
 
     if (item.kind === 'movie') {
+      // Prefetch the stream metadata while the user reads the page so tapping Play starts immediately.
+      fetchMedia('movie', item.id).catch(function () {});
       var at = resumeAt(posOf('movie', item.id)), media = { kind: 'movie', id: item.id, title: item.name };
       var playRow = actions.appendChild(h('div', 'playrow'));
       playRow.appendChild(primary(at ? 'Resume from ' + clock(at) : 'Play')).onclick = function () { start(media, at); };
@@ -458,8 +513,8 @@
 
     // A show: seasons and episodes; an episode plays at the top of the page.
     var epsBox = $(app, '.episodes'), episodes = [], current = null, playingId = null;
-    actions.appendChild(h('div', 'note', 'Loading episodes…'));
-    api('/shows/' + item.id).then(function (d) {
+    if (!showCache[item.id]) actions.appendChild(h('div', 'note', 'Loading episodes…'));
+    fetchShow(item.id).then(function (d) {
       episodes = (d.episodes || []).map(function (ep) {
         return { id: ep.id, season: +ep.season || 1, number: +ep.number || 0, title: ep.title || ep.name || '', plot: ep.plot || ep.desc || '' };
       }).sort(function (a, b) { return a.season - b.season || a.number - b.number; });
@@ -725,7 +780,7 @@
     function loadMedia(startAt) {
     var id = ++loadId;
     note.textContent = 'Loading…';
-    api((media.kind === 'movie' ? '/movies/' : '/episodes/') + media.id).then(function (d) {
+    fetchMedia(media.kind, media.id).then(function (d) {
       if (closed || id !== loadId) return;
       master = d.url ? abs(String(d.url).replace('playlist_fmp4.m3u8', 'playlist.m3u8')) : '';
       mp4 = abs(d.download_url);
